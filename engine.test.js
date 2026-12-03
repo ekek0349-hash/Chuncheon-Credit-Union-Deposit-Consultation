@@ -1,0 +1,13 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {deposit,allocate,tier,insurance,dividend,addMonths,compare} from './src/engine.js';
+const date='2026-12-03';
+test('일반과세 예금',()=>{const r=deposit({amount:10000000,rate:4,months:12,date});assert.equal(r.gross,400000);assert.equal(r.tax,61600);assert.equal(r.total,10338400)});
+test('적금',()=>assert.equal(deposit({amount:100000,rate:4,months:12,date,product:'saving'}).gross,26000));
+test('저율과세',()=>assert.equal(deposit({amount:30000000,rate:4,months:12,date,type:'MEMBER'}).tax,16800));
+test('고소득 미확정 차단',()=>assert.equal(deposit({amount:10000000,rate:4,months:12,date,type:'MEMBER_HIGH'}).total,null));
+test('자동 배분',()=>assert.deepEqual(allocate(100000000,50000000,30000000),[50000000,30000000,0,20000000]));
+test('우대 구간',()=>assert.deepEqual(tier(15000000),[10000000,.1,50000000]));
+test('건보 전액 반영',()=>assert.equal(insurance(12000000,'regional',false,7,10).annual,924000));
+test('직장 초과분',()=>assert.equal(insurance(22000000,'employee',false,7,10).annual,154000));
+test('출자일 포함',()=>assert.equal(dividend(0,10000000,'2026-12-31',2026,4,20000000).days,1));
+test('월말 보정',()=>assert.equal(addMonths('2026-01-31',1),'2026-02-28'));
+test('10년 재예치',()=>assert.equal(compare({rows:[{amount:10000000,type:'GENERAL',rate:0}],amount:10000000,date,scenario:'flat',kind:'regional',over:false,health:7,ltc:10}).total,10000000));
